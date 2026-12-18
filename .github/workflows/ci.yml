@@ -1,0 +1,38 @@
+name: AgentOps CI & Evaluation Suite
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-evaluate:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Initialize Synthetic Acme Store
+      run: |
+        PYTHONPATH=. python mcp_tools/synthetic_db.py
+
+    - name: Run MCP Tool Verification
+      run: |
+        PYTHONPATH=. python mcp_tools/mcp_server.py
+
+    - name: Execute Automated Agent Evaluation Suite (Golden Dataset)
+      run: |
+        PYTHONPATH=. pytest -v evals/test_agent_evals.py
