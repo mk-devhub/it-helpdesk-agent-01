@@ -4,7 +4,7 @@ Exposes /.well-known/agent-card.json declaring the agent's identity,
 capabilities, schemas, and interaction endpoints.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
 
 
 def get_agent_card(host: str = "http://localhost:8080") -> Dict[str, Any]:

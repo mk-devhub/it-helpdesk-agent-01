@@ -9,13 +9,14 @@ Implements:
 
 import os
 from contextlib import asynccontextmanager
+from typing import Any, Dict, Optional
+
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
 
 from agent.root_orchestrator import HelpdeskOrchestrator
-from server.agent_card import get_agent_card
 from mcp_tools.synthetic_db import init_db
+from server.agent_card import get_agent_card
 
 # Initialize database on startup
 

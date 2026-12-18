@@ -6,9 +6,10 @@ Specialized in:
 """
 
 import time
-from typing import Dict, Any, Tuple
-from mcp_tools.mcp_server import dispatch_tool_call
+from typing import Any, Dict, Tuple
+
 from agent.plugins.telemetry_plugin import TelemetryPlugin
+from mcp_tools.mcp_server import dispatch_tool_call
 
 
 class TicketSpecialist:

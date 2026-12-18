@@ -6,15 +6,16 @@ Handles mutating actions such as ticket creation, incident escalation, and eleva
 import uuid
 from datetime import datetime
 from typing import Union
-from mcp_tools.synthetic_db import get_db_connection
+
 from mcp_tools.schemas import (
     CreateTicketRequest,
     CreateTicketResponse,
-    TicketRecord,
     ElevatedAccessRequest,
     ElevatedAccessResponse,
+    TicketRecord,
     ToolErrorResponse,
 )
+from mcp_tools.synthetic_db import get_db_connection
 
 
 def create_it_support_ticket(req: CreateTicketRequest) -> Union[CreateTicketResponse, ToolErrorResponse]:

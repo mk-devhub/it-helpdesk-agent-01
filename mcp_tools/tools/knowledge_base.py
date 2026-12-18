@@ -4,13 +4,14 @@ Implements structured article search and IT troubleshooting guidance.
 """
 
 from typing import Union
-from mcp_tools.synthetic_db import get_db_connection
+
 from mcp_tools.schemas import (
+    KnowledgeBaseArticle,
     KnowledgeBaseSearchRequest,
     KnowledgeBaseSearchResponse,
-    KnowledgeBaseArticle,
     ToolErrorResponse,
 )
+from mcp_tools.synthetic_db import get_db_connection
 
 
 def search_knowledge_base_articles(req: KnowledgeBaseSearchRequest) -> Union[KnowledgeBaseSearchResponse, ToolErrorResponse]:

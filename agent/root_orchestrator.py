@@ -8,15 +8,15 @@ Implements:
 - Delegation to Diagnostics and Ticket specialists
 """
 
-import uuid
 import asyncio
-from typing import Dict, Any, Optional
+import uuid
+from typing import Any, Dict, Optional
 
 from agent.constitution import CONSTITUTION_PROMPT
+from agent.diagnostics_specialist import DiagnosticsSpecialist
+from agent.memory import SessionMemoryManager
 from agent.plugins.security_guardrail import SecurityGuardrailPlugin
 from agent.plugins.telemetry_plugin import TelemetryPlugin
-from agent.memory import SessionMemoryManager
-from agent.diagnostics_specialist import DiagnosticsSpecialist
 from agent.ticket_specialist import TicketSpecialist
 
 

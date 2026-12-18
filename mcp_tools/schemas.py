@@ -3,7 +3,8 @@
 Implements strict validation, descriptive field definitions, and guided error models.
 """
 
-from typing import Optional, List, Literal
+from typing import List, Literal, Optional
+
 from pydantic import BaseModel, Field
 
 

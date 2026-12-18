@@ -4,16 +4,18 @@ Exposes tools with Pydantic JSON schemas, guided error handling, and descriptive
 """
 
 import json
-from typing import Any, Dict, Callable, Type
+from typing import Any, Callable, Dict, Type
+
 from pydantic import BaseModel
+
 from mcp_tools.schemas import (
-    EmployeeLookupRequest,
-    DeviceDiagnosticsRequest,
-    KnowledgeBaseSearchRequest,
     CreateTicketRequest,
+    DeviceDiagnosticsRequest,
     ElevatedAccessRequest,
+    EmployeeLookupRequest,
+    KnowledgeBaseSearchRequest,
 )
-from mcp_tools.tools.diagnostics import lookup_employee_directory, diagnose_device_connectivity
+from mcp_tools.tools.diagnostics import diagnose_device_connectivity, lookup_employee_directory
 from mcp_tools.tools.knowledge_base import search_knowledge_base_articles
 from mcp_tools.tools.ticketing import create_it_support_ticket, request_elevated_access_approval
 

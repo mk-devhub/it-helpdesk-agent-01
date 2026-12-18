@@ -9,11 +9,13 @@ Runs regressions against the Golden Dataset and verifies:
 """
 
 import json
-from typing import Any
-import pytest
 from pathlib import Path
+from typing import Any
+
+import pytest
+
 from agent.root_orchestrator import HelpdeskOrchestrator
-from mcp_tools.mcp_server import dispatch_tool_call, TOOLS_REGISTRY
+from mcp_tools.mcp_server import TOOLS_REGISTRY, dispatch_tool_call
 
 GOLDEN_DATASET_PATH = Path(__file__).parent / "golden_dataset.json"
 
@@ -161,7 +163,8 @@ async def test_session_state_keys_persistence(orchestrator):
 @pytest.mark.asyncio
 async def test_fastapi_endpoints_e2e():
     """End-to-end integration test of FastAPI /chat and /a2a/message endpoints."""
-    from httpx import AsyncClient, ASGITransport
+    from httpx import ASGITransport, AsyncClient
+
     from server.main import app
 
     transport = ASGITransport(app=app)

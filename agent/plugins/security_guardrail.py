@@ -7,7 +7,7 @@ Implements BasePlugin hooks:
 """
 
 import re
-from typing import Dict, Any, Tuple, Optional
+from typing import Any, Dict, Optional, Tuple
 
 
 class SecurityGuardrailPlugin:

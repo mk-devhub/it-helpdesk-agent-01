@@ -7,9 +7,10 @@ Specialized in:
 """
 
 import time
-from typing import Dict, Any, Optional
-from mcp_tools.mcp_server import dispatch_tool_call
+from typing import Any, Dict, Optional
+
 from agent.plugins.telemetry_plugin import TelemetryPlugin
+from mcp_tools.mcp_server import dispatch_tool_call
 
 
 class DiagnosticsSpecialist:

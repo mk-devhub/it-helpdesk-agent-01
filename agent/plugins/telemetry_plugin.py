@@ -9,11 +9,12 @@ Captures:
 import json
 import logging
 import sys
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+
 from opentelemetry import trace
+from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
-from opentelemetry.sdk.resources import Resource
 
 # Configure global tracer provider
 _resource = Resource.create({"service.name": "acme-it-helpdesk-agent", "environment": "synthetic-production"})

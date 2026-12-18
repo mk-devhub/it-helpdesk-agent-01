@@ -4,16 +4,17 @@ Implements employee directory lookup and hardware asset diagnostics.
 """
 
 from typing import Union
-from mcp_tools.synthetic_db import get_db_connection
+
 from mcp_tools.schemas import (
-    EmployeeLookupRequest,
-    EmployeeLookupResponse,
-    EmployeeInfo,
     DeviceDiagnosticsRequest,
     DeviceDiagnosticsResponse,
     DeviceDiagnosticsResult,
+    EmployeeInfo,
+    EmployeeLookupRequest,
+    EmployeeLookupResponse,
     ToolErrorResponse,
 )
+from mcp_tools.synthetic_db import get_db_connection
 
 
 def lookup_employee_directory(req: EmployeeLookupRequest) -> Union[EmployeeLookupResponse, ToolErrorResponse]:
