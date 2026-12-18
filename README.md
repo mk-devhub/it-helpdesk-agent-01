@@ -102,18 +102,74 @@ Access endpoints:
 
 ---
 
-## 5. Infrastructure as Code (Terraform & Cloud Run)
+## 4. Infrastructure as Code (Terraform) & Deployment
 
-The repository provides complete **Infrastructure as Code (IaC)** configurations in `terraform/` (and root `main.tf`), as well as declarative Cloud Run (`service.yaml`) and Cloud Build (`cloudbuild.yaml`) specs.
+The repository provides complete **Infrastructure as Code (IaC)** configurations in `terraform/` (also mirrored at the repository root as `main.tf`, `variables.tf`, and `outputs.tf`) alongside declarative Cloud Run Knative specs (`service.yaml`) and Cloud Build CI/CD pipelines (`cloudbuild.yaml`).
 
-### Terraform Provisioning Architecture
-- **Cloud Run v2 Service (`google_cloud_run_v2_service`)**: Provisions the containerized agent with private, authenticated invocation (`--no-allow-unauthenticated`).
-- **Artifact Registry (`google_artifact_registry_repository`)**: Manages immutable Docker container images in Google Cloud.
-- **Secret Manager (`google_secret_manager_secret`)**: Injects `gemini-api-key` securely at runtime without hardcoded credentials.
-- **Least-Privilege Service Account (`google_service_account`)**: Dedicated runner SA granted strictly `roles/cloudtrace.agent` (telemetry) and `roles/secretmanager.secretAccessor` (credentials).
+### IaC File Structure & Manifests
+- **`terraform/main.tf`**: Primary infrastructure definition configuring the Google Cloud provider (`>= 5.0`), Cloud APIs, and managed resources.
+- **`terraform/variables.tf`**: Input variables for `project_id`, `region` (default: `us-central1`), and `authorized_invoker_member`.
+- **`terraform/outputs.tf`**: Outputs exposing the deployed `cloud_run_url`, `agent_card_url`, and `artifact_registry_repo`.
+- **`service.yaml`**: Declarative Knative Serving v1 specification for containerized Cloud Run deployments.
+- **`cloudbuild.yaml`**: Automated build, test, and container deployment pipeline.
+
+### Provisioned Google Cloud Resources
+1. **Google Cloud Run v2 Service (`google_cloud_run_v2_service.agent_service`)**:
+   - Containerized deployment of the FastAPI + ADK multi-agent service.
+   - Private, authenticated-only ingress enforcing `--no-allow-unauthenticated` (public `allUsers` role removed for zero-trust security).
+2. **Artifact Registry (`google_artifact_registry_repository.agent_repo`)**:
+   - Immutable Docker repository (`acme-agents`) hosting versioned container images.
+3. **Secret Manager (`google_secret_manager_secret.gemini_api_key`)**:
+   - Secure runtime injection of `gemini-api-key` without hardcoded secrets.
+4. **Least-Privilege Service Account (`google_service_account.agent_runner_sa`)**:
+   - Dedicated identity granted strictly `roles/cloudtrace.agent` (OpenTelemetry tracing) and `roles/secretmanager.secretAccessor` (Secret Manager key access).
+
+### Concise HCL Architecture Summary (`terraform/main.tf`)
 
 ```hcl
-# Example snippet from terraform/main.tf (and root main.tf):
+terraform {
+  required_version = ">= 1.5.0"
+  required_providers {
+    google = { source = "hashicorp/google", version = "~> 5.0" }
+  }
+}
+
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+# 1. Least-Privilege Runner Service Account
+resource "google_service_account" "agent_runner_sa" {
+  account_id   = "it-helpdesk-agent-runner"
+  display_name = "Acme IT Helpdesk Agent Runner Service Account"
+}
+
+resource "google_project_iam_member" "trace_agent" {
+  project = var.project_id
+  role    = "roles/cloudtrace.agent"
+  member  = "serviceAccount:${google_service_account.agent_runner_sa.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_accessor" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.gemini_api_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.agent_runner_sa.email}"
+}
+
+# 2. Artifact Registry & Secret Manager
+resource "google_artifact_registry_repository" "agent_repo" {
+  repository_id = "acme-agents"
+  format        = "DOCKER"
+}
+
+resource "google_secret_manager_secret" "gemini_api_key" {
+  secret_id = "gemini-api-key"
+  replication { auto {} }
+}
+
+# 3. Cloud Run Service with Authenticated Ingress
 resource "google_cloud_run_v2_service" "agent_service" {
   name     = "it-helpdesk-agent"
   location = var.region
@@ -122,30 +178,49 @@ resource "google_cloud_run_v2_service" "agent_service" {
   template {
     service_account = google_service_account.agent_runner_sa.email
     containers {
-      image = "${var.region}-docker.pkg.dev/${var.project_id}/acme-agents/it-helpdesk-agent:latest"
-      resources {
-        limits = { cpu = "2", memory = "2Gi" }
-      }
-      env {
-        name  = "GOOGLE_CLOUD_PROJECT"
-        value = var.project_id
-      }
+      image = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.agent_repo.repository_id}/it-helpdesk-agent:latest"
+      resources { limits = { cpu = "2", memory = "2Gi" } }
+      env { name = "GOOGLE_CLOUD_PROJECT", value = var.project_id }
+      env { name = "GOOGLE_CLOUD_LOCATION", value = var.region }
     }
   }
 }
 ```
 
-### Provisioning Commands
+### Provisioning & Deployment Commands
+
+#### A. Terraform IaC Workflow
 ```bash
+# 1. Initialize Terraform provider and plugins
 cd terraform
 terraform init
+
+# 2. Preview planned infrastructure changes
 terraform plan -var="project_id=your-gcp-project-id" -var="region=us-central1"
-terraform apply -auto-approve -var="project_id=your-gcp-project-id"
+
+# 3. Apply declarative configuration
+terraform apply -auto-approve -var="project_id=your-gcp-project-id" -var="region=us-central1"
+```
+
+#### B. Google Agents CLI Workflow (`agents-cli`)
+```bash
+# 1. Run agent locally in developer mode
+agents-cli run
+
+# 2. Execute ADK evalset benchmarks against golden dataset
+agents-cli eval run --config=evals/eval_config.json --evalset=evals/helpdesk.evalset.json
+
+# 3. Deploy directly to Google Cloud Run target
+agents-cli deploy cloud-run \
+  --project=your-gcp-project-id \
+  --region=us-central1 \
+  --service-account=it-helpdesk-agent-runner@your-gcp-project-id.iam.gserviceaccount.com \
+  --no-allow-unauthenticated
 ```
 
 ---
 
-## 4. Assessment Submission Instructions (L200 Ai in 5 Days)
+## 5. Assessment Submission Instructions (L200 Ai in 5 Days)
 
 1. **Publish to GitHub**:
    Ensure this project is committed to the **root** of a public GitHub repository.
