@@ -1,0 +1,52 @@
+# Cloud Build Declarative CI/CD Pipeline
+# Automates testing, container image build, and Cloud Run deployment
+steps:
+  # 1. Run Automated Test & Evaluation Suite
+  - name: 'python:3.11-slim'
+    id: 'run-evals'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install -r requirements.txt -r requirements-dev.txt
+        PYTHONPATH=. pytest -v evals/test_agent_evals.py
+
+  # 2. Build Container Image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-image'
+    args:
+      - 'build'
+      - '-t'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/acme-agents/it-helpdesk-agent:$COMMIT_SHA'
+      - '-t'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/acme-agents/it-helpdesk-agent:latest'
+      - '.'
+
+  # 3. Push Container Image to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-image'
+    args:
+      - 'push'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/acme-agents/it-helpdesk-agent:$COMMIT_SHA'
+
+  # 4. Deploy Cloud Run Service via Declarative IaC
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-cloud-run'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'it-helpdesk-agent'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/acme-agents/it-helpdesk-agent:$COMMIT_SHA'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--no-allow-unauthenticated'
+      - '--service-account=it-helpdesk-agent-runner@$PROJECT_ID.iam.gserviceaccount.com'
+      - '--set-env-vars=GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$_REGION'
+      - '--set-secrets=GEMINI_API_KEY=gemini-api-key:latest'
+
+substitutions:
+  _REGION: 'us-central1'
+
+options:
+  logging: CLOUD_LOGGING_ONLY

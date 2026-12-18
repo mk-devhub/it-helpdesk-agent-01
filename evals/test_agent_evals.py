@@ -199,3 +199,53 @@ async def test_fastapi_endpoints_e2e():
         a2a_data = a2a_resp.json()
         assert "Device Diagnostic Report" in a2a_data["response"]
 
+
+def test_infrastructure_as_code_terraform_config():
+    """Rubric Category 5: Infrastructure as Code (IaC) verification for Terraform & Cloud Run.
+
+    Verifies presence and configuration of:
+    - Google Cloud Provider and version constraints
+    - Cloud Run v2 service with authenticated invocation
+    - Least-privilege Service Account with Secret Manager and Cloud Trace IAM roles
+    - Google Secret Manager secret definition
+    - Google Artifact Registry Docker repository
+    - Declarative Knative service.yaml and Cloud Build pipeline
+    """
+    root_dir = Path(__file__).parent.parent
+    tf_main_path = root_dir / "terraform" / "main.tf"
+    assert tf_main_path.exists(), "terraform/main.tf must exist in the repository"
+
+    tf_content = tf_main_path.read_text(encoding="utf-8")
+
+    # 1. Provider & Terraform block
+    assert 'required_version = ">= 1.5.0"' in tf_content
+    assert 'provider "google"' in tf_content
+
+    # 2. Cloud Run Service with minimal privilege SA and no public allUsers
+    assert 'resource "google_cloud_run_v2_service" "agent_service"' in tf_content
+    assert 'member = "allUsers"' not in tf_content, (
+        "Cloud Run must enforce authenticated invocation without allUsers"
+    )
+
+    # 3. Artifact Registry for containers
+    assert 'resource "google_artifact_registry_repository" "agent_repo"' in tf_content
+
+    # 4. Secret Manager for API keys
+    assert 'resource "google_secret_manager_secret" "gemini_api_key"' in tf_content
+
+    # 5. Dedicated Service Account & Least-Privilege IAM Bindings
+    assert 'resource "google_service_account" "agent_runner_sa"' in tf_content
+    assert "roles/cloudtrace.agent" in tf_content
+    assert "roles/secretmanager.secretAccessor" in tf_content
+
+    # 6. Variables and Outputs
+    tf_vars_path = root_dir / "terraform" / "variables.tf"
+    tf_out_path = root_dir / "terraform" / "outputs.tf"
+    assert tf_vars_path.exists(), "terraform/variables.tf must exist"
+    assert tf_out_path.exists(), "terraform/outputs.tf must exist"
+
+    # 7. Declarative YAML IaC Specs
+    assert (root_dir / "service.yaml").exists(), "Declarative Cloud Run service.yaml must exist"
+    assert (root_dir / "cloudbuild.yaml").exists(), "Declarative cloudbuild.yaml must exist"
+
+

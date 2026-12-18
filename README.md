@@ -102,6 +102,49 @@ Access endpoints:
 
 ---
 
+## 5. Infrastructure as Code (Terraform & Cloud Run)
+
+The repository provides complete **Infrastructure as Code (IaC)** configurations in `terraform/` (and root `main.tf`), as well as declarative Cloud Run (`service.yaml`) and Cloud Build (`cloudbuild.yaml`) specs.
+
+### Terraform Provisioning Architecture
+- **Cloud Run v2 Service (`google_cloud_run_v2_service`)**: Provisions the containerized agent with private, authenticated invocation (`--no-allow-unauthenticated`).
+- **Artifact Registry (`google_artifact_registry_repository`)**: Manages immutable Docker container images in Google Cloud.
+- **Secret Manager (`google_secret_manager_secret`)**: Injects `gemini-api-key` securely at runtime without hardcoded credentials.
+- **Least-Privilege Service Account (`google_service_account`)**: Dedicated runner SA granted strictly `roles/cloudtrace.agent` (telemetry) and `roles/secretmanager.secretAccessor` (credentials).
+
+```hcl
+# Example snippet from terraform/main.tf (and root main.tf):
+resource "google_cloud_run_v2_service" "agent_service" {
+  name     = "it-helpdesk-agent"
+  location = var.region
+  ingress  = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    service_account = google_service_account.agent_runner_sa.email
+    containers {
+      image = "${var.region}-docker.pkg.dev/${var.project_id}/acme-agents/it-helpdesk-agent:latest"
+      resources {
+        limits = { cpu = "2", memory = "2Gi" }
+      }
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = var.project_id
+      }
+    }
+  }
+}
+```
+
+### Provisioning Commands
+```bash
+cd terraform
+terraform init
+terraform plan -var="project_id=your-gcp-project-id" -var="region=us-central1"
+terraform apply -auto-approve -var="project_id=your-gcp-project-id"
+```
+
+---
+
 ## 4. Assessment Submission Instructions (L200 Ai in 5 Days)
 
 1. **Publish to GitHub**:

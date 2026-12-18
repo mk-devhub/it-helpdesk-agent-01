@@ -41,6 +41,17 @@ jobs:
       run: |
         PYTHONPATH=. python mcp_tools/mcp_server.py
 
+    - name: Set up Terraform (Infrastructure as Code)
+      uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: '1.5.7'
+
+    - name: Validate Terraform IaC Configurations
+      run: |
+        terraform fmt -check terraform/
+        terraform -chdir=terraform init -backend=false
+        terraform -chdir=terraform validate
+
     - name: Execute Automated Agent Evaluation Suite (Golden Dataset & E2E)
       run: |
         PYTHONPATH=. pytest -v evals/test_agent_evals.py
