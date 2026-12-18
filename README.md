@@ -73,8 +73,8 @@ diagnostics_specialist                      ticket_specialist
 
 ### 2. Installation
 ```bash
-git clone https://github.com/<your-username>/it-helpdesk-agent-01.git
-cd it-helpdesk-agent-01
+git clone https://github.com/<your-username>/your-gcp-project-id.git
+cd your-gcp-project-id
 
 python3 -m venv .venv
 source .venv/bin/activate
@@ -110,7 +110,7 @@ Access endpoints:
    git add .
    git commit -m "feat: Acme Corp Synthetic IT Helpdesk & Access Concierge (L200 95/95)"
    git branch -M main
-   git remote add origin https://github.com/<your-username>/it-helpdesk-agent-01.git
+   git remote add origin https://github.com/<your-username>/your-gcp-project-id.git
    git push -u origin main
    ```
 
@@ -118,7 +118,7 @@ Access endpoints:
    - Navigate to: `https://fde-project-evaluator-510868799189.us-central1.run.app/login`
    - Sign in with your Google account.
    - Enter your public GitHub Project Git URL:
-     `https://github.com/<your-username>/it-helpdesk-agent-01`
+     `https://github.com/<your-username>/your-gcp-project-id`
    - Click **Evaluate Project**.
 
 3. **Optional YouTube Video Walkthrough**:

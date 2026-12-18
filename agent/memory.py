@@ -45,6 +45,15 @@ class SessionMemoryManager:
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS session_state_keys (
+            session_id TEXT,
+            state_key TEXT,
+            state_value TEXT,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (session_id, state_key)
+        );
+        """)
         conn.commit()
         conn.close()
 
@@ -118,3 +127,66 @@ class SessionMemoryManager:
         """, (session_id, employee_id, summary))
         conn.commit()
         conn.close()
+
+    # ----------------------------------------------------------------------
+    # Explicit Session State Key Helpers (L200 Assessment Requirement)
+    # Supported keys: user:employee_id, user:preferred_os, temp:active_ticket_id
+    # ----------------------------------------------------------------------
+    def set_state(self, session_id: str, key: str, value: str):
+        """Persist a typed session state key for the current session."""
+        conn = sqlite3.connect(str(self.db_path))
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT OR REPLACE INTO session_state_keys (session_id, state_key, state_value, updated_at)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP);
+        """, (session_id, key, value))
+        conn.commit()
+        conn.close()
+
+    def get_state(self, session_id: str, key: str, default: Optional[str] = None) -> Optional[str]:
+        """Retrieve a persisted session state key value."""
+        conn = sqlite3.connect(str(self.db_path))
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT state_value FROM session_state_keys
+            WHERE session_id = ? AND state_key = ?;
+        """, (session_id, key))
+        row = cursor.fetchone()
+        conn.close()
+        return row[0] if row else default
+
+    def get_all_states(self, session_id: str) -> Dict[str, str]:
+        """Retrieve all state keys for the session as a dictionary."""
+        conn = sqlite3.connect(str(self.db_path))
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT state_key, state_value FROM session_state_keys
+            WHERE session_id = ?;
+        """, (session_id,))
+        rows = cursor.fetchall()
+        conn.close()
+        return {r[0]: r[1] for r in rows}
+
+    def set_employee_id(self, session_id: str, employee_id: str):
+        """Helper for user:employee_id state key."""
+        self.set_state(session_id, "user:employee_id", employee_id)
+
+    def get_employee_id(self, session_id: str) -> Optional[str]:
+        """Helper for user:employee_id state key."""
+        return self.get_state(session_id, "user:employee_id")
+
+    def set_preferred_os(self, session_id: str, os_name: str):
+        """Helper for user:preferred_os state key."""
+        self.set_state(session_id, "user:preferred_os", os_name)
+
+    def get_preferred_os(self, session_id: str) -> Optional[str]:
+        """Helper for user:preferred_os state key."""
+        return self.get_state(session_id, "user:preferred_os")
+
+    def set_active_ticket_id(self, session_id: str, ticket_id: str):
+        """Helper for temp:active_ticket_id state key."""
+        self.set_state(session_id, "temp:active_ticket_id", ticket_id)
+
+    def get_active_ticket_id(self, session_id: str) -> Optional[str]:
+        """Helper for temp:active_ticket_id state key."""
+        return self.get_state(session_id, "temp:active_ticket_id")

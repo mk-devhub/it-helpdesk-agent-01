@@ -122,11 +122,14 @@ resource "google_cloud_run_v2_service" "agent_service" {
   }
 }
 
-# 7. Allow Public A2A Ingress
-resource "google_cloud_run_service_iam_member" "public_access" {
+# 7. Authenticated Ingress Only (--no-allow-unauthenticated)
+# In accordance with security hygiene, public 'allUsers' invocation is removed.
+# Authorized callers (e.g. A2A client SA or API Gateway) can be granted access via var.authorized_invoker_member.
+resource "google_cloud_run_service_iam_member" "authorized_invoker" {
+  count    = var.authorized_invoker_member != "" ? 1 : 0
   project  = var.project_id
   location = var.region
   service  = google_cloud_run_v2_service.agent_service.name
   role     = "roles/run.invoker"
-  member   = "allUsers"
+  member   = var.authorized_invoker_member
 }

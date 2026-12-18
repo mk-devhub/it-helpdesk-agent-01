@@ -1,0 +1,22 @@
+{
+  "eval_config": {
+    "agent_name": "helpdesk_orchestrator",
+    "metrics": [
+      {
+        "name": "tool_trajectory_avg_score",
+        "type": "trajectory_match",
+        "weight": 0.5,
+        "description": "Measures whether the agent routes to the expected sub-agent and tool sequence."
+      },
+      {
+        "name": "response_match_score",
+        "type": "llm_judge_or_keyword_match",
+        "weight": 0.5,
+        "description": "Measures semantic quality and factual precision of the returned IT resolution."
+      }
+    ],
+    "thresholds": {
+      "pass_score": 0.85
+    }
+  }
+}

@@ -9,6 +9,7 @@ Runs regressions against the Golden Dataset and verifies:
 """
 
 import json
+from typing import Any
 import pytest
 from pathlib import Path
 from agent.root_orchestrator import HelpdeskOrchestrator
@@ -56,7 +57,7 @@ def test_tool_docstrings_and_schemas():
     """Rubric Category 1: Comprehensive Docstrings & Explicit Schemas."""
     for tool_name, meta in TOOLS_REGISTRY.items():
         func = meta["function"]
-        schema = meta["schema"]
+        schema: Any = meta["schema"]
 
         # 1. Comprehensive human-readable docstring
         doc = func.__doc__
@@ -128,6 +129,36 @@ async def test_history_compaction_and_persistence(orchestrator):
 
 
 @pytest.mark.asyncio
+async def test_session_state_keys_persistence(orchestrator):
+    """Rubric Category 2: Explicit session state keys persist across conversational turns."""
+    session_id = "test-state-keys-session"
+
+    # 1. Set explicit state keys
+    orchestrator.memory.set_employee_id(session_id, "EMP-1005")
+    orchestrator.memory.set_preferred_os(session_id, "macOS 15.2")
+
+    assert orchestrator.memory.get_employee_id(session_id) == "EMP-1005"
+    assert orchestrator.memory.get_preferred_os(session_id) == "macOS 15.2"
+
+    # 2. Process turn and verify temp:active_ticket_id is created and persisted
+    res = await orchestrator.process_user_turn(
+        session_id=session_id,
+        user_message="Please create ticket: GlobalProtect VPN authentication gateway error."
+    )
+    assert res["status"] == "success"
+
+    active_ticket = orchestrator.memory.get_active_ticket_id(session_id)
+    assert active_ticket is not None
+    assert active_ticket.startswith("TICK-")
+
+    # 3. Retrieve all state keys map
+    all_states = orchestrator.memory.get_all_states(session_id)
+    assert all_states.get("user:employee_id") == "EMP-1005"
+    assert all_states.get("user:preferred_os") == "macOS 15.2"
+    assert all_states.get("temp:active_ticket_id") == active_ticket
+
+
+@pytest.mark.asyncio
 async def test_fastapi_endpoints_e2e():
     """End-to-end integration test of FastAPI /chat and /a2a/message endpoints."""
     from httpx import AsyncClient, ASGITransport
@@ -135,10 +166,12 @@ async def test_fastapi_endpoints_e2e():
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # 1. Health check
-        health = await client.get("/")
-        assert health.status_code == 200
-        assert health.json()["status"] == "healthy"
+        # 1. Health checks
+        health1 = await client.get("/")
+        assert health1.status_code == 200
+        health2 = await client.get("/health")
+        assert health2.status_code == 200
+        assert health2.json()["status"] == "healthy"
 
         # 2. Agent Card
         card = await client.get("/.well-known/agent-card.json")

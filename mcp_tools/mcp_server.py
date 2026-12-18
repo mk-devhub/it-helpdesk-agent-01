@@ -4,7 +4,8 @@ Exposes tools with Pydantic JSON schemas, guided error handling, and descriptive
 """
 
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Callable, Type
+from pydantic import BaseModel
 from mcp_tools.schemas import (
     EmployeeLookupRequest,
     DeviceDiagnosticsRequest,
@@ -17,7 +18,7 @@ from mcp_tools.tools.knowledge_base import search_knowledge_base_articles
 from mcp_tools.tools.ticketing import create_it_support_ticket, request_elevated_access_approval
 
 # Registry of callable MCP tools
-TOOLS_REGISTRY = {
+TOOLS_REGISTRY: Dict[str, Dict[str, Any]] = {
     "diagnose_device_connectivity": {
         "function": diagnose_device_connectivity,
         "schema": DeviceDiagnosticsRequest,
@@ -65,8 +66,8 @@ def dispatch_tool_call(tool_name: str, arguments: Dict[str, Any]) -> Dict[str, A
         }
 
     entry = TOOLS_REGISTRY[tool_name]
-    func = entry["function"]
-    schema_cls = entry["schema"]
+    func: Callable[..., Any] = entry["function"]
+    schema_cls: Type[BaseModel] = entry["schema"]
 
     try:
         validated_args = schema_cls(**arguments)

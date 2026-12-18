@@ -56,6 +56,7 @@ class A2AMessageRequest(BaseModel):
 
 
 @app.get("/")
+@app.get("/health")
 def health_check():
     """Health check endpoint."""
     return {"status": "healthy", "service": "acme-it-helpdesk-agent"}
@@ -71,8 +72,9 @@ def get_well_known_agent_card(request: Request):
 @app.post("/chat", response_model=ChatResponse)
 async def chat_endpoint(req: ChatRequest):
     """Interactive chat endpoint for employees and users."""
+    session_id = req.session_id or "session-default"
     res = await orchestrator.process_user_turn(
-        session_id=req.session_id,
+        session_id=session_id,
         user_message=req.message
     )
     return ChatResponse(**res)
@@ -81,7 +83,7 @@ async def chat_endpoint(req: ChatRequest):
 @app.post("/a2a/message", response_model=ChatResponse)
 async def a2a_message_endpoint(req: A2AMessageRequest):
     """A2A protocol endpoint for receiving delegated requests from peer agents."""
-    trace_id = req.metadata.get("trace_id")
+    trace_id = req.metadata.get("trace_id") if req.metadata else None
     res = await orchestrator.process_user_turn(
         session_id=req.session_id,
         user_message=req.message,

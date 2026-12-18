@@ -7,7 +7,7 @@ Specialized in:
 """
 
 import time
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from mcp_tools.mcp_server import dispatch_tool_call
 from agent.plugins.telemetry_plugin import TelemetryPlugin
 
@@ -42,7 +42,7 @@ class DiagnosticsSpecialist:
             )
             return res
 
-    def handle_diagnose_device(self, device_id: str = None, employee_id: str = None, trace_id: str = "trace-diag") -> Dict[str, Any]:
+    def handle_diagnose_device(self, device_id: Optional[str] = None, employee_id: Optional[str] = None, trace_id: str = "trace-diag") -> Dict[str, Any]:
         """Run device hardware and VPN telemetry diagnostics."""
         target = device_id or employee_id or "unknown"
         intent = f"Inspect network compliance and VPN status for device/employee '{target}'."
@@ -64,7 +64,7 @@ class DiagnosticsSpecialist:
             )
             return res
 
-    def handle_search_kb(self, query: str, category: str = None, trace_id: str = "trace-diag") -> Dict[str, Any]:
+    def handle_search_kb(self, query: str, category: Optional[str] = None, trace_id: str = "trace-diag") -> Dict[str, Any]:
         """Search knowledge base articles."""
         intent = f"Search knowledge base articles for keyword '{query}'."
         start_time = time.time()

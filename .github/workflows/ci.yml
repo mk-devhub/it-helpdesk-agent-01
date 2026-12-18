@@ -23,7 +23,15 @@ jobs:
     - name: Install Dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+    - name: Run Ruff Linter
+      run: |
+        ruff check .
+
+    - name: Run Mypy Type Checker
+      run: |
+        mypy agent server mcp_tools evals
 
     - name: Initialize Synthetic Acme Store
       run: |
@@ -33,6 +41,6 @@ jobs:
       run: |
         PYTHONPATH=. python mcp_tools/mcp_server.py
 
-    - name: Execute Automated Agent Evaluation Suite (Golden Dataset)
+    - name: Execute Automated Agent Evaluation Suite (Golden Dataset & E2E)
       run: |
         PYTHONPATH=. pytest -v evals/test_agent_evals.py

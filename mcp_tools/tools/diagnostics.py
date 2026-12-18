@@ -85,7 +85,7 @@ def diagnose_device_connectivity(req: DeviceDiagnosticsRequest) -> Union[DeviceD
 
     if req.device_id:
         cursor.execute("SELECT * FROM devices WHERE device_id = ?", (req.device_id.strip(),))
-    else:
+    elif req.employee_id:
         cursor.execute("SELECT * FROM devices WHERE assigned_to = ?", (req.employee_id.strip(),))
 
     rows = cursor.fetchall()

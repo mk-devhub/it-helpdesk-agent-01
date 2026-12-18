@@ -131,8 +131,9 @@ class HelpdeskOrchestrator:
 
         # Route B: Incident Ticket Creation (Mutating)
         if any(w in msg_lower for w in ["ticket", "create ticket", "file ticket", "open an issue", "report issue"]):
+            emp_id = self.memory.get_employee_id(session_id) or "EMP-1001"
             res = self.ticket_specialist.handle_create_ticket(
-                employee_id="EMP-1001",
+                employee_id=emp_id,
                 title="VPN dropout on corporate laptop",
                 description=message,
                 category="vpn",
@@ -140,6 +141,7 @@ class HelpdeskOrchestrator:
                 trace_id=trace_id
             )
             ticket_id = res.get("ticket", {}).get("ticket_id", "UNKNOWN")
+            self.memory.set_active_ticket_id(session_id, ticket_id)
             return (
                 f"Support ticket **{ticket_id}** has been generated and dispatched to the IT Helpdesk queue.",
                 "ticket_specialist"
