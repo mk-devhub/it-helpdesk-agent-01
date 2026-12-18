@@ -107,6 +107,8 @@ class TicketSpecialist:
         intent = f"Submit elevated access request for '{employee_id}' on '{resource_name}' ({access_level})."
         start_time = time.time()
         with self.telemetry.tracer.start_as_current_span(f"{self.name}.request_access") as span:
+            span.set_attribute("resource_name", resource_name)
+            span.set_attribute("access_level", access_level)
             res = dispatch_tool_call("request_elevated_access_approval", args)
             duration = (time.time() - start_time) * 1000
 

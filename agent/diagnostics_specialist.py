@@ -7,7 +7,7 @@ Specialized in:
 """
 
 import time
-from typing import Dict, Any, Tuple
+from typing import Dict, Any
 from mcp_tools.mcp_server import dispatch_tool_call
 from agent.plugins.telemetry_plugin import TelemetryPlugin
 

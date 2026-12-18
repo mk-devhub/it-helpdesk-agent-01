@@ -26,6 +26,7 @@ class HelpdeskOrchestrator:
     def __init__(self):
         self.name = "helpdesk_orchestrator"
         self.model = "gemini-2.5-pro"  # Strategic Model Routing: Pro for complex reasoning/triage
+        self.constitution = CONSTITUTION_PROMPT
         self.guardrail = SecurityGuardrailPlugin()
         self.telemetry = TelemetryPlugin()
         self.memory = SessionMemoryManager()
@@ -70,6 +71,7 @@ class HelpdeskOrchestrator:
 
             # 3. History Compaction: Get token-budgeted sliding context
             compacted_context = self.memory.compact_history(session_id, max_turns=6)
+            span.set_attribute("history_turns_compacted", len(compacted_context))
 
             # 4. Coordinator Triage & Sub-Agent Delegation Logic
             response_text, subagent_invoked = await self._route_and_execute(

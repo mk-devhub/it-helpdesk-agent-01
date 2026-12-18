@@ -18,15 +18,15 @@ from mcp_tools.tools.ticketing import create_it_support_ticket, request_elevated
 
 # Registry of callable MCP tools
 TOOLS_REGISTRY = {
-    "lookup_employee_directory": {
-        "function": lookup_employee_directory,
-        "schema": EmployeeLookupRequest,
-        "description": "Search Acme Corp employee directory by ID, name, or corporate email."
-    },
     "diagnose_device_connectivity": {
         "function": diagnose_device_connectivity,
         "schema": DeviceDiagnosticsRequest,
         "description": "Run network, OS patch compliance, and VPN telemetry diagnostics on assigned corporate hardware."
+    },
+    "lookup_employee_directory": {
+        "function": lookup_employee_directory,
+        "schema": EmployeeLookupRequest,
+        "description": "Search Acme Corp employee directory by ID, name, or corporate email."
     },
     "search_knowledge_base_articles": {
         "function": search_knowledge_base_articles,

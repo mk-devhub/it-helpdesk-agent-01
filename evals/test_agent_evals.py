@@ -107,3 +107,59 @@ async def test_hitl_escalation_confirmation_loop(orchestrator):
     )
     assert "Elevated Access Workflow" in turn2["response"]
     assert "pending_manager_approval" in turn2["response"] or "dispatched" in turn2["response"]
+
+
+@pytest.mark.asyncio
+async def test_history_compaction_and_persistence(orchestrator):
+    """Rubric Category 2: History Compaction and Persistent Session State."""
+    session_id = "test-compaction-session"
+
+    # Insert 8 turns to exceed the compaction threshold (max_turns=6)
+    for i in range(8):
+        await orchestrator.process_user_turn(
+            session_id=session_id,
+            user_message=f"Turn message {i} for connectivity check"
+        )
+
+    # Inspect compacted history
+    compacted = orchestrator.memory.compact_history(session_id, max_turns=6)
+    assert len(compacted) <= 7  # 1 summary prefix + 6 sliding window turns
+    assert any("[Compact Context Summary" in turn["content"] for turn in compacted)
+
+
+@pytest.mark.asyncio
+async def test_fastapi_endpoints_e2e():
+    """End-to-end integration test of FastAPI /chat and /a2a/message endpoints."""
+    from httpx import AsyncClient, ASGITransport
+    from server.main import app
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # 1. Health check
+        health = await client.get("/")
+        assert health.status_code == 200
+        assert health.json()["status"] == "healthy"
+
+        # 2. Agent Card
+        card = await client.get("/.well-known/agent-card.json")
+        assert card.status_code == 200
+        assert card.json()["name"] == "Acme Corp Synthetic IT Helpdesk & Access Concierge"
+
+        # 3. Chat Endpoint
+        chat_resp = await client.post("/chat", json={"session_id": "test-e2e", "message": "Who is Alice Chen?"})
+        assert chat_resp.status_code == 200
+        data = chat_resp.json()
+        assert "Alice Chen" in data["response"]
+        assert data["delegated_to"] == "diagnostics_specialist"
+
+        # 4. A2A Message Endpoint
+        a2a_resp = await client.post("/a2a/message", json={
+            "sender_agent": "external-triage-agent",
+            "session_id": "a2a-e2e",
+            "message": "Can you diagnose my laptop connectivity and compliance status?",
+            "metadata": {"trace_id": "trace-a2a-test"}
+        })
+        assert a2a_resp.status_code == 200
+        a2a_data = a2a_resp.json()
+        assert "Device Diagnostic Report" in a2a_data["response"]
+

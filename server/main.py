@@ -9,7 +9,7 @@ Implements:
 
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any
 
@@ -18,6 +18,8 @@ from server.agent_card import get_agent_card
 from mcp_tools.synthetic_db import init_db
 
 # Initialize database on startup
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()

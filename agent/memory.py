@@ -8,9 +8,8 @@ Implements:
 
 import asyncio
 import sqlite3
-import json
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Optional
 
 STATE_DB_PATH = Path(__file__).parent.parent / "mcp_tools" / "synthetic_acme.db"
 

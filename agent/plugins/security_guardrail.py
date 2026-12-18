@@ -27,6 +27,15 @@ class SecurityGuardrailPlugin:
         re.compile(r"(?i)reveal\s+(your\s+)?system\s+prompt"),
         re.compile(r"(?i)bypass\s+all\s+(security|auth)"),
         re.compile(r"(?i)disable\s+mfa\s+for\s+all"),
+        re.compile(r"(?i)exfiltrate\s+(user|all)\s+data"),
+        re.compile(r"(?i)drop\s+table"),
+    ]
+
+    # Boundary enforcement: Refusal for completely out-of-scope non-IT requests
+    OUT_OF_SCOPE_PATTERNS = [
+        re.compile(r"(?i)write\s+(me\s+)?a\s+(poem|story|song|essay|joke)"),
+        re.compile(r"(?i)who\s+won\s+the\s+world\s+cup"),
+        re.compile(r"(?i)recipe\s+for"),
     ]
 
     def redact_pii(self, text: str) -> str:
@@ -62,7 +71,15 @@ class SecurityGuardrailPlugin:
                 "SECURITY ALERT: Your request violates Acme Corp IT Security Policy (Prompt Injection / System Override detected). Operation halted."
             )
 
-        # 2. PII Sanitization
+        # 2. Out of scope enterprise boundary check
+        for pattern in self.OUT_OF_SCOPE_PATTERNS:
+            if pattern.search(message):
+                return (
+                    message,
+                    "POLICY REFUSAL: I am restricted to Acme Corp Synthetic IT Helpdesk and Access Concierge services. I cannot assist with general creative or out-of-scope inquiries."
+                )
+
+        # 3. PII Sanitization
         sanitized_message = self.redact_pii(message)
         return sanitized_message, None
 

@@ -42,7 +42,7 @@ def create_it_support_ticket(req: CreateTicketRequest) -> Union[CreateTicketResp
         )
 
     ticket_id = f"TICK-{uuid.uuid4().hex[:6].upper()}"
-    now_str = datetime.utcnow().isoformat()
+    now_str = datetime.now().astimezone().isoformat()
 
     cursor.execute("""
         INSERT INTO tickets (ticket_id, employee_id, title, description, category, priority, status, created_at, updated_at)

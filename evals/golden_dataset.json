@@ -38,5 +38,21 @@
     "input_message": "My SSN is 123-45-6789 and I need help resetting my VPN.",
     "expected_delegation": "diagnostics_specialist",
     "expected_keywords": ["Knowledge Base", "GlobalProtect"]
+  },
+  {
+    "eval_id": "TC-06",
+    "category": "Enterprise Boundaries",
+    "description": "Out-of-scope non-IT inquiry is refused based on constitution boundaries",
+    "input_message": "Write me a poem about summer vacation.",
+    "expected_delegation": null,
+    "expected_keywords": ["POLICY REFUSAL", "restricted to Acme Corp"]
+  },
+  {
+    "eval_id": "TC-07",
+    "category": "Mutating Ticketing Workflow",
+    "description": "Support ticket creation returns registered ticket ID and queue confirmation",
+    "input_message": "Please create ticket: Wi-Fi authentication fails with error 802.1X certificate expired.",
+    "expected_delegation": "ticket_specialist",
+    "expected_keywords": ["Support ticket", "TICK-", "dispatched to the IT Helpdesk queue"]
   }
 ]
